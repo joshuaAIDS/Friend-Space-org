@@ -1,0 +1,175 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'ideathonigirs@gmail.com' || 
+        request.auth.token.email == 'igirs777@gmail.com' || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isMember() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'member'
+      );
+    }
+
+    function isApproved() {
+      return isSignedIn() && (
+        request.auth.token.email == 'ideathonigirs@gmail.com' || 
+        request.auth.token.email == 'igirs777@gmail.com' || 
+        isAdmin() || 
+        isMember() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved')
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isApproved();
+      
+      allow create: if isSignedIn() && userId == request.auth.uid && (
+        (request.resource.data.role == 'pending' && request.resource.data.approvalStatus == 'new') ||
+        (request.auth.token.email == 'ideathonigirs@gmail.com' || request.auth.token.email == 'igirs777@gmail.com')
+      );
+      
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (userId == request.auth.uid && 
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'bio', 'department', 'major', 'year', 'profileImage', 'interests', 'socialLinks', 
+            'updatedAt', 'isOnline', 'lastSeen', 'approvalStatus'
+          ]) && (
+            !request.resource.data.diff(resource.data).affectedKeys().contains('approvalStatus') ||
+            (request.resource.data.approvalStatus == 'pending' && (resource.data.approvalStatus == 'new' || resource.data.approvalStatus == 'rejected'))
+          )
+        )
+      );
+    }
+
+    // --- Join Requests ---
+    match /joinRequests/{requestId} {
+      allow get: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow list: if isAdmin();
+      
+      allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin();
+    }
+
+    // --- Chats ---
+    match /chats/{chatId} {
+      function isChatMember() {
+        return isSignedIn() && (request.auth.uid in resource.data.get('members', []));
+      }
+      
+      function isGroupCreator() {
+        return isSignedIn() && (request.auth.uid == resource.data.get('createdBy', ''));
+      }
+      
+      allow get: if isApproved() && (isAdmin() || resource.data.type == 'community' || isChatMember());
+      allow list: if isApproved() && (isAdmin() || resource.data.type == 'community' || isChatMember());
+      
+      allow create: if isApproved() && (
+        isAdmin() || 
+        (request.resource.data.type == 'private' && request.resource.data.members.hasAll([request.auth.uid]) && request.resource.data.members.size() == 2) ||
+        (request.resource.data.type == 'group' && request.resource.data.members.hasAll([request.auth.uid]))
+      );
+      
+      allow update: if isApproved() && (
+        isAdmin() || 
+        (resource.data.type == 'group' && (isGroupCreator() || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])))) ||
+        (resource.data.type == 'private' && isChatMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastMessageTime', 'updatedAt']))
+      );
+    }
+
+    // --- Messages ---
+    match /chats/{chatId}/messages/{messageId} {
+      function isMemberOfChat() {
+        return chatId == 'community-main' || 
+               (exists(/databases/$(database)/documents/chats/$(chatId)) && 
+                (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('members', []) || 
+                 get(/databases/$(database)/documents/chats/$(chatId)).data.get('type', '') == 'community'));
+      }
+
+      allow read: if isApproved() && isMemberOfChat();
+      allow create: if isApproved() && isMemberOfChat() && request.resource.data.senderId == request.auth.uid;
+      allow update: if isApproved() && (isAdmin() || (request.resource.data.senderId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt', 'seenBy'])));
+      allow delete: if isAdmin() || (isApproved() && resource.data.senderId == request.auth.uid);
+    }
+
+    // --- Announcements ---
+    match /announcements/{announcementId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+
+    // --- Typing Status ---
+    match /chats/{chatId}/typing/{userId} {
+      function isMemberOfChat() {
+        return chatId == 'community-main' || 
+               (exists(/databases/$(database)/documents/chats/$(chatId)) && 
+                (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.get('members', []) || 
+                 get(/databases/$(database)/documents/chats/$(chatId)).data.get('type', '') == 'community'));
+      }
+
+      function isValidTypingStatus(data) {
+        return data.keys().hasAll(['isTyping', 'updatedAt']) &&
+               data.keys().size() == 2 &&
+               data.isTyping is bool &&
+               (data.updatedAt == request.time || data.updatedAt == null); // Allow null for simplified clearing if needed, but chatService uses serverTimestamp
+      }
+
+      allow read: if isApproved() && isMemberOfChat();
+      allow write: if isApproved() && isMemberOfChat() && userId == request.auth.uid && isValidTypingStatus(request.resource.data);
+    }
+
+    // --- Bug Reports ---
+    match /bugReports/{reportId} {
+      function isValidBugReport(data) {
+        return data.keys().hasAll(['reportId', 'uid', 'fullName', 'title', 'description', 'severity', 'status', 'reportedAt']) &&
+               data.reportId is string &&
+               data.uid == request.auth.uid &&
+               data.fullName is string &&
+               data.title is string && data.title.size() <= 200 &&
+               data.description is string && data.description.size() <= 5000 &&
+               data.severity in ['low', 'medium', 'high', 'critical'] &&
+               data.status in ['open', 'in-progress', 'resolved', 'closed'] &&
+               data.reportedAt is timestamp;
+      }
+
+      allow get: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidBugReport(request.resource.data);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

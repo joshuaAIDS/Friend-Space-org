@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and status",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "department": { "type": "string" },
+        "year": { "type": "string" },
+        "bio": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member", "pending", "rejected", "bot"] },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "isOnline": { "type": "boolean" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "provider": { "type": "string" },
+        "isBot": { "type": "boolean" },
+        "notificationPreferences": {
+          "type": "object",
+          "properties": {
+            "privateMessages": { "type": "boolean" },
+            "communityUpdates": { "type": "boolean" },
+            "groupActivity": { "type": "boolean" },
+            "announcements": { "type": "boolean" }
+          }
+        }
+      },
+      "required": ["uid", "fullName", "email", "role", "approvalStatus"]
+    },
+    "JoinRequest": {
+      "title": "Join Request",
+      "description": "Application to join the community",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "department": { "type": "string" },
+        "year": { "type": "string" },
+        "reason": { "type": "string" },
+        "messageToAdmin": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "reviewedBy": { "type": "string" },
+        "reviewNote": { "type": "string" }
+      },
+      "required": ["requestId", "uid", "fullName", "status", "requestedAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A conversation channel",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "type": { "type": "string", "enum": ["community", "private", "group"] },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "members": { "type": "array" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastMessage": { "type": "string" },
+        "lastMessageTime": { "type": "string", "format": "date-time" },
+        "groupImage": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["chatId", "type", "members", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual message in a chat",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string" },
+        "chatId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderType": { "type": "string" },
+        "isBot": { "type": "boolean" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileName": { "type": "string" },
+        "replyToMessageId": { "type": "string" },
+        "seenBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "editedAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "chatId", "senderId", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "System-wide announcement",
+      "type": "object",
+      "properties": {
+        "announcementId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "priority": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "attachmentUrl": { "type": "string" }
+      },
+      "required": ["announcementId", "title", "content", "createdAt"]
+    },
+    "TypingStatus": {
+      "title": "Typing Status",
+      "description": "Real-time typing indicator for users",
+      "type": "object",
+      "properties": {
+        "isTyping": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["isTyping", "updatedAt"]
+    },
+    "BugReport": {
+      "title": "Bug Report",
+      "description": "User reported issue or bug",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string" },
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string", "enum": ["open", "in-progress", "resolved", "closed"] },
+        "reportedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "browser": { "type": "string" },
+        "platform": { "type": "string" },
+        "resolutionNote": { "type": "string" }
+      },
+      "required": ["reportId", "uid", "fullName", "title", "description", "severity", "status", "reportedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/joinRequests/{requestId}": {
+      "schema": "JoinRequest",
+      "description": "Pending join applications"
+    },
+    "/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "Conversation metadata"
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages within a specific chat"
+    },
+    "/chats/{chatId}/typing/{userId}": {
+      "schema": "TypingStatus",
+      "description": "Typing indicators for users in a chat"
+    },
+    "/announcements/{announcementId}": {
+      "schema": "Announcement",
+      "description": "Admin announcements"
+    },
+    "/bugReports/{reportId}": {
+      "schema": "BugReport",
+      "description": "User bug reports"
+    }
+  }
+}
