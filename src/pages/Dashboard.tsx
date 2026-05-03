@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
-import { cn } from '../lib/utils';
+import { Avatar } from '../components/ui/Avatar';
+import { cn, formatSafeDate } from '../lib/utils';
 import { 
   MessageSquare, 
   Users, 
@@ -14,16 +15,16 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, query, limit, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, limit, orderBy, onSnapshot, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { Announcement } from '../types';
+import { Announcement, UserProfile } from '../types';
 import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
-import { format } from 'date-fns';
 
 export default function Dashboard() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [activeMembers, setActiveMembers] = useState<(UserProfile & { uid: string })[]>([]);
 
   useEffect(() => {
     console.log('Dashboard: Setting up announcements listener', { userId: user?.uid, email: user?.email });
@@ -46,6 +47,26 @@ export default function Dashboard() {
 
     return () => unsubscribe();
   }, [user]);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'users'),
+      where('approvalStatus', '==', 'approved'),
+      limit(11)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setActiveMembers(snapshot.docs
+        .map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile & { uid: string }))
+        .filter(u => u.uid !== user?.uid)
+      );
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'users');
+    });
+
+    return () => unsubscribe();
+  }, [user?.uid]);
+
 
   const stats = [
     { label: 'Active Members', value: '1,248', icon: Users, color: 'text-indigo-400' },
@@ -71,7 +92,7 @@ export default function Dashboard() {
             FriendSpace is Active.
           </h1>
           <p className="text-indigo-100/70 max-w-md text-lg leading-relaxed mb-8">
-            The private FriendSpace university circle is hosting a special discussion tonight in the Engineering channel.
+            The community is hosting a special discussion tonight in the Engineering group.
           </p>
           <Link to="/chat/community" className="inline-flex items-center gap-2 bg-white text-indigo-600 px-8 py-4 rounded-2xl font-bold hover:bg-slate-50 transition-all shadow-xl shadow-white/10 group">
              Go to Community <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -86,7 +107,7 @@ export default function Dashboard() {
       {/* Community Snapshot / Quick Feed */}
       <div className="col-span-12 lg:col-span-4 bg-slate-800/20 border border-slate-700/40 backdrop-blur-md rounded-[2.5rem] p-8 flex flex-col">
         <h4 className="text-xs font-bold text-indigo-400 mb-8 uppercase tracking-widest flex items-center gap-2">
-           <MessageSquare className="w-4 h-4" /> Community Bits
+           <MessageSquare className="w-4 h-4" /> Community Chat
         </h4>
         <div className="flex-1 space-y-6 overflow-hidden">
           <div className="flex gap-3">
@@ -143,43 +164,49 @@ export default function Dashboard() {
                  <h3 className="font-bold text-white mb-2 group-hover:text-indigo-300 transition-colors">{ann.title}</h3>
                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">{ann.content}</p>
                  <div className="mt-4 pt-4 border-t border-slate-800/50 flex items-center text-[10px] text-slate-600 font-bold uppercase">
-                    {ann.authorName || 'High Council'} • {ann.createdAt?.seconds ? format(new Date(ann.createdAt.seconds * 1000), 'MMM d') : 'Just Now'}
+                    {ann.authorName || 'Admin'} • {formatSafeDate(ann.createdAt, 'MMM d') || 'Just Now'}
                  </div>
               </motion.div>
             ))}
             {announcements.length === 0 && [1, 2].map(i => (
                <div key={i} className="h-40 bg-slate-800/10 border border-dashed border-slate-800 rounded-3xl flex items-center justify-center text-slate-700 text-xs italic">
-                  Broadcast signal clear
+                  No new updates
                </div>
             ))}
          </div>
       </section>
 
-      {/* Online Circle Sidebar */}
+      {/* Active Members Sidebar */}
       <aside className="col-span-12 lg:col-span-4 space-y-6">
           <section className="bg-slate-900/30 border border-slate-800/50 rounded-[2.5rem] p-8">
             <div className="flex items-center justify-between mb-8">
-              <h4 className="text-xs font-bold text-white uppercase tracking-widest">Active Circle</h4>
+              <h4 className="text-xs font-bold text-white uppercase tracking-widest">Active Members</h4>
               <span className="text-[10px] text-indigo-400 font-bold uppercase">12 Online</span>
             </div>
             <div className="grid grid-cols-4 gap-4">
-              {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <div key={i} className="flex flex-col items-center gap-2 group cursor-pointer">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 p-0.5 relative group-hover:border-indigo-500/40 transition-colors">
-                    <div className="w-full h-full bg-slate-900 rounded-xl flex items-center justify-center font-bold text-slate-500 text-xs uppercase">
-                       {['AM', 'KL', 'TR', 'JD', 'SW', 'MR', 'BJ'][i-1]}
-                    </div>
-                    {i < 5 && <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-[#0A0B10]" />}
-                  </div>
-                  <span className="text-[10px] font-medium text-slate-600 group-hover:text-slate-400 transition-colors">
-                    {['Alex M.', 'Kate L.', 'Tom R.', 'James D.', 'Sia W.', 'Marcus R.', 'Ben J.'][i-1]}
-                  </span>
+               {activeMembers.map((m, i) => (
+                 <Link 
+                   key={m.uid} 
+                   to={`/profile/${m.uid}`}
+                   className="flex flex-col items-center gap-2 group cursor-pointer"
+                 >
+                    <Avatar 
+                      src={m.profileImage}
+                      name={m.fullName} 
+                      size="lg" 
+                      className="rounded-2xl transition-all group-hover:scale-105"
+                      status={m.isOnline ? 'online' : 'none'}
+                    />
+                   <span className="text-[10px] font-medium text-slate-600 group-hover:text-slate-400 transition-colors truncate w-full text-center">
+                     {m.fullName.split(' ')[0]}
+                   </span>
+                 </Link>
+               ))}
+              {activeMembers.length === 0 && (
+                <div className="col-span-4 py-8 text-center text-slate-600 text-[10px] uppercase font-bold tracking-widest italic">
+                  Connecting...
                 </div>
-              ))}
-              <div className="flex flex-col items-center gap-2 opacity-50">
-                <div className="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 p-0.5 flex items-center justify-center font-bold text-slate-600 text-xs">+8</div>
-                <span className="text-[10px] font-medium text-slate-700 italic">Others</span>
-              </div>
+              )}
             </div>
             <button 
               onClick={() => navigate('/groups')}

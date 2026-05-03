@@ -19,8 +19,7 @@ import {
   History,
   ExternalLink
 } from 'lucide-react';
-import { format } from 'date-fns';
-import { cn } from '../lib/utils';
+import { cn, formatSafeDate } from '../lib/utils';
 import { bugReportService, BugReport, BugSeverity, BugStatus } from '../services/bugReportService';
 
 export default function AdminDashboard() {
@@ -99,8 +98,8 @@ export default function AdminDashboard() {
     <div className="space-y-8">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
          <div>
-            <h1 className="text-4xl font-bold text-white mb-2 tracking-tight">Command Center</h1>
-            <p className="text-slate-400 font-medium opacity-80 uppercase tracking-[0.2em] text-[10px]">Registry & Access Control</p>
+            <h1 className="text-4xl font-bold text-white mb-2 tracking-tight">Admin Dashboard</h1>
+            <p className="text-slate-400 font-medium opacity-80 uppercase tracking-[0.2em] text-[10px]">Manage Members & Requests</p>
          </div>
          <div className="flex items-center gap-3 bg-slate-900/40 p-2 rounded-2xl border border-white/5 backdrop-blur-xl">
             <button 
@@ -119,7 +118,7 @@ export default function AdminDashboard() {
                 filter === 'all' ? "bg-indigo-600 text-white shadow-[0_0_15px_rgba(79,70,229,0.3)]" : "text-slate-500 hover:text-slate-300"
               )}
             >
-              All Signals
+              All Requests
             </button>
             <button 
               onClick={() => { setFilter('members'); setActiveRequest(null); setActiveBug(null); }}
@@ -148,9 +147,9 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between mb-4 px-2">
                <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest flex items-center gap-3">
                   <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.5)]" />
-                  {filter === 'members' ? `Active Personnel (${users.length})` : 
-                   filter === 'bugs' ? `System Anomalies (${bugs.length})` :
-                   `Inbound Signals (${filteredRequests.length})`}
+                  {filter === 'members' ? `Active Members (${users.length})` : 
+                   filter === 'bugs' ? `System Bugs (${bugs.length})` :
+                   `Member Requests (${filteredRequests.length})`}
                </h2>
                <div className="flex items-center gap-3">
                   <button className="p-3 bg-slate-900/40 border border-white/5 rounded-xl text-slate-500 hover:text-slate-300 transition-colors"><Search className="w-4 h-4" /></button>
@@ -168,7 +167,7 @@ export default function AdminDashboard() {
                      <div className="w-20 h-20 bg-slate-900/50 rounded-full flex items-center justify-center mx-auto mb-6">
                         <CheckCircle2 className="w-10 h-10 text-slate-800" />
                      </div>
-                     <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Sector Clear • No {filter === 'pending' ? 'Pending' : ''} Data</p>
+                     <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">No data found</p>
                   </div>
                 ) : filter === 'members' ? (
                   users.map((u) => (
@@ -259,7 +258,7 @@ export default function AdminDashboard() {
                           </div>
                           <div className="text-right hidden sm:block">
                              <p className="text-[10px] text-slate-600 font-bold uppercase tracking-[0.2em] mb-2 leading-none">
-                                LOGGED: {bug.reportedAt?.seconds ? format(new Date(bug.reportedAt.seconds * 1000), 'HH:mm') : 'NOW'}
+                                LOGGED: {formatSafeDate(bug.reportedAt, 'HH:mm') || 'NOW'}
                              </p>
                              <div className="w-8 h-8 rounded-full bg-slate-800/50 border border-white/5 flex items-center justify-center text-slate-600 ml-auto group-hover:text-amber-400 transition-colors">
                                 <MoreHorizontal className="w-4 h-4" />
@@ -307,8 +306,8 @@ export default function AdminDashboard() {
                          <div className="text-right hidden sm:block">
                             <p className="text-[10px] text-slate-600 font-bold uppercase tracking-[0.2em] mb-2 leading-none">
                                STAMP: {(() => {
-                                 if (req.requestedAt?.seconds) return format(new Date(req.requestedAt.seconds * 1000), 'MMM d');
-                                 if (req.requestedAt instanceof Date) return format(req.requestedAt, 'MMM d');
+                                 if (req.requestedAt?.seconds) return formatSafeDate(req.requestedAt, 'MMM d');
+                                 if (req.requestedAt instanceof Date) return formatSafeDate(req.requestedAt, 'MMM d');
                                  return 'PENDING';
                                })()}
                             </p>
@@ -347,14 +346,14 @@ export default function AdminDashboard() {
                         </div>
                         <div>
                            <h2 className="text-xl font-bold text-white tracking-tight leading-tight">{activeBug.title}</h2>
-                           <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Logged by {activeBug.fullName}</p>
+                           <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Reported by {activeBug.fullName}</p>
                         </div>
                      </div>
 
                      <div className="space-y-6 mb-10">
                         <div>
                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600 mb-3 ml-1 flex items-center gap-2">
-                             <AlertTriangle className="w-3 h-3" /> ANOMALY INTEL
+                             <AlertTriangle className="w-3 h-3" /> ISSUE DESCRIPTION
                            </p>
                            <div className="p-5 bg-slate-950/50 rounded-2xl text-slate-300 leading-relaxed text-sm border border-white/5">
                               {activeBug.description}
@@ -529,7 +528,7 @@ export default function AdminDashboard() {
                      <div className="w-20 h-20 bg-slate-900/50 rounded-full flex items-center justify-center mb-6">
                         <Users className="w-10 h-10 text-slate-800" />
                      </div>
-                     <p className="text-slate-600 font-bold uppercase tracking-widest text-[10px]">Awaiting Command • Select Entry</p>
+                     <p className="text-slate-600 font-bold uppercase tracking-widest text-[10px]">Select an entry to view details</p>
                   </div>
                )}
             </AnimatePresence>

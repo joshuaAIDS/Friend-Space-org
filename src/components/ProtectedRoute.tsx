@@ -49,7 +49,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/dashboard" replace />;
   }
 
-  if (isRejected && location.pathname !== '/rejected') {
+  if (isRejected && !['/rejected', '/join-request'].includes(location.pathname)) {
     return <Navigate to="/rejected" replace />;
   }
 
@@ -59,7 +59,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   // If user has a pending request
-  if (isPending && !['/pending', '/join-request', '/profile'].includes(location.pathname)) {
+  if (isPending && !['/pending', '/profile'].includes(location.pathname)) {
      return <Navigate to="/pending" replace />;
   }
 

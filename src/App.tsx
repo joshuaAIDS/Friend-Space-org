@@ -63,6 +63,14 @@ export default function App() {
             </ProtectedRoute>
           } />
 
+          <Route path="/profile/:uid" element={
+            <ProtectedRoute requireApproved={false}>
+              <Layout>
+                <Profile />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
           <Route path="/chat/community" element={
             <ProtectedRoute>
               <Layout>

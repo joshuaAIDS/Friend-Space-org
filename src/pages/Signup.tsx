@@ -63,8 +63,8 @@ export default function Signup() {
            <Link to="/" className="inline-flex items-center gap-3 mb-8 group">
               <img src="/logo.svg" alt="FriendSpace" className="h-20 w-auto object-contain group-hover:scale-105 transition-transform" />
            </Link>
-           <h1 className="text-4xl font-bold text-white mb-3 tracking-tight">Access Request</h1>
-           <p className="text-slate-400 font-medium tracking-wide text-sm opacity-80 uppercase tracking-[0.2em]">Recruiting Campus Elite</p>
+           <h1 className="text-4xl font-bold text-white mb-3 tracking-tight">Join FriendSpace</h1>
+           <p className="text-slate-400 font-medium tracking-wide text-sm opacity-80 uppercase tracking-[0.2em]">Connect with your University</p>
         </div>
 
         <div className="bg-slate-900/10 backdrop-blur-2xl border border-white/5 p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
@@ -79,7 +79,7 @@ export default function Signup() {
 
            <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2.5">
-                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Full Identity</label>
+                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Full Name</label>
                  <div className="relative">
                     <User className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
                     <input 
@@ -94,7 +94,7 @@ export default function Signup() {
               </div>
 
               <div className="space-y-2.5">
-                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Quantum Address</label>
+                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Email Address</label>
                  <div className="relative">
                     <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
                     <input 
@@ -110,7 +110,7 @@ export default function Signup() {
 
               <div className="grid md:grid-cols-2 gap-5">
                   <div className="space-y-2.5">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Access Key</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Password</label>
                     <div className="relative">
                         <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
                         <input 
@@ -168,7 +168,7 @@ export default function Signup() {
         </div>
 
         <p className="mt-10 text-center text-slate-500 text-sm">
-          Already cleared? <Link to="/login" className="text-indigo-400 font-bold hover:text-indigo-300">Proceed to Entrance</Link>
+          Already have an account? <Link to="/login" className="text-indigo-400 font-bold hover:text-indigo-300">Log in here</Link>
         </p>
       </motion.div>
     </div>

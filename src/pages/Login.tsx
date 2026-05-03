@@ -59,8 +59,8 @@ export default function Login() {
            <Link to="/" className="inline-flex items-center gap-3 mb-8 group">
               <img src="/logo.svg" alt="FriendSpace" className="h-20 w-auto object-contain group-hover:scale-105 transition-transform" />
            </Link>
-           <h1 className="text-4xl font-bold text-white mb-3 tracking-tight">Security Checkpoint</h1>
-           <p className="text-slate-400 font-medium tracking-wide text-sm opacity-80 uppercase tracking-[0.2em]">Authorized Personnel Only</p>
+           <h1 className="text-4xl font-bold text-white mb-3 tracking-tight">Welcome Back</h1>
+           <p className="text-slate-400 font-medium tracking-wide text-sm opacity-80 uppercase tracking-[0.2em]">Log in to your account</p>
         </div>
 
         <div className="bg-slate-900/10 backdrop-blur-2xl border border-white/5 p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
@@ -75,7 +75,7 @@ export default function Login() {
 
            <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2.5">
-                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Quantum Address</label>
+                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">Email Address</label>
                  <div className="relative">
                     <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
                     <input 
@@ -91,7 +91,7 @@ export default function Login() {
 
               <div className="space-y-2.5">
                  <div className="flex justify-between items-center ml-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Access Key</label>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Password</label>
                  </div>
                  <div className="relative">
                     <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-600" />
@@ -111,7 +111,7 @@ export default function Login() {
                 disabled={loading}
                 className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4.5 rounded-2xl font-bold transition-all shadow-[0_0_20px_rgba(99,102,241,0.3)] flex items-center justify-center gap-3 active:scale-95"
               >
-                {loading ? <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-white"></div> : <><LogIn className="w-5 h-5" /> Initiate Uplink</>}
+                {loading ? <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-white"></div> : <><LogIn className="w-5 h-5" /> Log In</>}
               </button>
            </form>
 
@@ -135,7 +135,7 @@ export default function Login() {
         </div>
 
         <p className="mt-10 text-center text-slate-500 text-sm">
-          Awaiting assignment? <Link to="/signup" className="text-indigo-400 font-bold hover:text-indigo-300">Join the Waitlist</Link>
+          New to FriendSpace? <Link to="/signup" className="text-indigo-400 font-bold hover:text-indigo-300">Sign up now</Link>
         </p>
       </motion.div>
     </div>

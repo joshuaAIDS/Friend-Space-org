@@ -1,6 +1,7 @@
 import { 
   collection, 
   addDoc, 
+  setDoc,
   getDocs, 
   updateDoc, 
   doc, 
@@ -47,15 +48,19 @@ export const bugReportService = {
     title: string;
     description: string;
     severity: BugSeverity;
+    uid: string;
+    fullName: string;
   }) {
-    if (!auth.currentUser) throw new Error('Authentication required');
-
     const browser = navigator.userAgent;
     const platform = navigator.platform;
 
+    const reportRef = doc(collection(db, COLLECTION_NAME));
+    const reportId = reportRef.id;
+
     const reportData = {
-      uid: auth.currentUser.uid,
-      fullName: auth.currentUser.displayName || 'Operative',
+      reportId,
+      uid: data.uid,
+      fullName: data.fullName,
       title: data.title,
       description: data.description,
       severity: data.severity,
@@ -65,9 +70,8 @@ export const bugReportService = {
       platform
     };
 
-    const docRef = await addDoc(collection(db, COLLECTION_NAME), reportData);
-    await updateDoc(docRef, { reportId: docRef.id });
-    return docRef.id;
+    await setDoc(reportRef, reportData);
+    return reportId;
   },
 
   async getAllReports() {

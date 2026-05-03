@@ -31,7 +31,19 @@ export default function JoinRequest() {
   useEffect(() => {
     if (isApproved) navigate('/dashboard');
     if (isPending) navigate('/pending');
-  }, [isApproved, isPending, navigate]);
+    
+    // Pre-fill form if profile exists (for resubmission)
+    if (profile && !isPending && !isApproved) {
+      setFormData(prev => ({
+        ...prev,
+        department: profile.department || prev.department,
+        year: profile.year || prev.year,
+      }));
+      if (profile.profileImage) {
+        setImagePreview(profile.profileImage);
+      }
+    }
+  }, [isApproved, isPending, profile, navigate]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

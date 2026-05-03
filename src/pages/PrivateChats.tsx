@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { chatService } from '../services/chatService';
 import { Chat, Message, UserProfile } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { Avatar, LazyImage } from '../components/ui/Avatar';
 import { 
   Users, 
   Send, 
@@ -10,6 +11,7 @@ import {
   MessageSquare, 
   Search, 
   MoreHorizontal,
+  Megaphone,
   ChevronLeft,
   Circle,
   Check,
@@ -20,14 +22,17 @@ import {
   File as FileIcon,
   X,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Camera
 } from 'lucide-react';
 import EmojiPicker, { Theme as EmojiTheme } from 'emoji-picker-react';
-import { cn } from '../lib/utils';
-import { format } from 'date-fns';
+import { cn, formatSafeDate } from '../lib/utils';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 
 export default function PrivateChats() {
   const { user, profile } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [members, setMembers] = useState<(UserProfile & { uid: string })[]>([]);
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -57,9 +62,29 @@ export default function PrivateChats() {
   }, []);
 
   useEffect(() => {
+    const checkInitialChat = async () => {
+      if (location.state?.startChatWith && members.length > 0) {
+        const targetUser = location.state.startChatWith;
+        await handleStartChat(targetUser);
+        // Clear state so it doesn't re-trigger on refresh or back navigation
+        navigate(location.pathname, { replace: true, state: {} });
+      }
+    };
+    
+    if (!loading && members.length > 0) {
+      checkInitialChat();
+    }
+  }, [location.state, members, loading]);
+
+  useEffect(() => {
     if (selectedChat) {
       const unsubscribeMessages = chatService.getMessages(selectedChat.chatId, setMessages);
       const unsubscribeTyping = chatService.listenTypingStatus(selectedChat.chatId, setTypingUsers);
+      
+      // Reset unread count for this chat
+      if (selectedChat.unreadCount && selectedChat.unreadCount > 0) {
+        chatService.resetUnreadCount(selectedChat.chatId);
+      }
       
       return () => {
         unsubscribeMessages();
@@ -168,406 +193,355 @@ export default function PrivateChats() {
   };
 
   return (
-    <div className="h-full flex bg-[#08090C] overflow-hidden relative">
+    <div className="h-full flex bg-[#111b21] overflow-hidden relative text-[#e9edef]">
       {/* Sidebar - Chat List & User Search */}
       <div className={cn(
-        "border-r border-white/5 flex flex-col transition-all duration-500 ease-in-out h-full bg-black/20 backdrop-blur-3xl relative overflow-hidden",
+        "flex flex-col transition-all duration-300 ease-in-out h-full bg-[#111b21] shrink-0 border-r border-[#ffffff10]",
         isSidebarCollapsed 
           ? "w-0 md:w-20 opacity-0 md:opacity-100" 
-          : "w-full md:w-80 lg:w-96 opacity-100",
+          : "w-full md:w-[400px] opacity-100",
         selectedChat && isSidebarCollapsed ? "hidden md:flex" : "flex"
       )}>
-        <div className={cn(
-          "p-6 md:p-8 border-b border-white/5 transition-all duration-500",
-          isSidebarCollapsed ? "md:items-center" : "space-y-6"
-        )}>
-           <div className={cn(
-             "flex items-center justify-between",
-             isSidebarCollapsed && "md:flex-col md:gap-4"
-           )}>
-              {!isSidebarCollapsed && <h1 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase">Private Intel</h1>}
-              <button 
-                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className={cn(
-                  "w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400 border border-indigo-500/20 shadow-[0_0_15px_rgba(79,70,229,0.1)] transition-all hover:bg-indigo-500/20 active:scale-95",
-                  isSidebarCollapsed && "md:w-12 md:h-12"
-                )}
-                title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-              >
-                 {isSidebarCollapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
-              </button>
-           </div>
-           
-           {!isSidebarCollapsed && (
-             <div className="relative group animate-in fade-in slide-in-from-top-2 duration-300">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 group-focus-within:text-indigo-400 transition-colors" />
-                <input 
-                  type="text" 
-                  placeholder="Search Personnel..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-900/40 border border-white/5 rounded-2xl py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-slate-700 focus:outline-none focus:border-indigo-500/30 transition-all font-medium"
-                />
-             </div>
-           )}
+        {/* Sidebar Header */}
+        <div className="h-[60px] bg-[#202c33] flex items-center justify-between px-4 shrink-0">
+          <div className="flex items-center gap-4">
+            <Avatar 
+              src={profile?.profileImage} 
+              name={profile?.fullName} 
+              size="sm" 
+              className="w-10 h-10 cursor-pointer hover:opacity-80"
+            />
+          </div>
+          <div className="flex items-center gap-1">
+             <button className="p-2 text-[#aebac1] hover:bg-[#374248] rounded-full transition-colors" title="Status">
+               <Circle className="w-6 h-6" />
+             </button>
+             <button className="p-2 text-[#aebac1] hover:bg-[#374248] rounded-full transition-colors" title="New Chat">
+               <MessageSquare className="w-6 h-6" />
+             </button>
+             <button className="p-2 text-[#aebac1] hover:bg-[#374248] rounded-full transition-colors" title="Menu">
+               <MoreHorizontal className="w-6 h-6" />
+             </button>
+          </div>
         </div>
 
-        <div className={cn(
-          "flex-1 overflow-y-auto px-4 py-6 space-y-3 custom-scrollbar transition-all duration-500",
-          isSidebarCollapsed && "md:px-2"
-        )}>
+        {/* Search & Filters */}
+        <div className="p-2 space-y-2 shrink-0">
+          <div className="relative group px-2">
+            <div className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8696a0] group-focus-within:text-[#00a884] transition-colors z-10 flex items-center justify-center">
+              <Search className="w-4 h-4" />
+            </div>
+            <input 
+              type="text" 
+              placeholder="Search or start a new chat"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-[#202c33] rounded-lg py-1.5 pl-12 pr-4 text-sm text-[#d1d7db] placeholder:text-[#8696a0] focus:outline-none transition-all font-normal"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 px-2 pb-1 overflow-x-auto no-scrollbar">
+            {['All', 'Unread', 'Favourites', 'Groups'].map((filter) => (
+              <button
+                key={filter}
+                className={cn(
+                  "px-3 py-1 rounded-full text-sm whitespace-nowrap transition-colors",
+                  filter === 'All' ? "bg-[#005c4b] text-[#e9edef]" : "bg-[#202c33] text-[#8696a0] hover:bg-[#374248]"
+                )}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Chat List */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar">
           {searchQuery && !isSidebarCollapsed ? (
-            <div className="space-y-4">
-              <p className="text-[10px] font-black text-slate-700 uppercase tracking-widest px-4">Personnel Directory</p>
+            <div className="py-2">
+              <p className="text-xs font-medium text-[#00a884] px-4 py-2 uppercase tracking-wider">Contacts</p>
               {filteredMembers.map(m => (
                 <button
                   key={m.uid}
                   onClick={() => handleStartChat(m)}
-                  className="w-full flex items-center gap-4 p-4 rounded-3xl hover:bg-white/[0.03] border border-transparent hover:border-white/5 transition-all active:scale-98 group"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#202c33] transition-colors group"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center overflow-hidden border border-white/10 shadow-lg group-hover:border-indigo-500/30 transition-colors">
-                    {m.profileImage ? <img src={m.profileImage} className="w-full h-full object-cover" /> : <UserIcon className="w-5 h-5 text-slate-600" />}
-                  </div>
-                  <div className="flex-1 text-left min-w-0">
-                    <p className="font-bold text-sm text-slate-300 truncate group-hover:text-white transition-colors">{m.fullName}</p>
-                    <p className="text-[10px] text-slate-600 truncate uppercase tracking-widest font-black mt-0.5">{m.department || 'Sector Alpha'}</p>
+                  <Avatar 
+                    src={m.profileImage} 
+                    name={m.fullName} 
+                    size="md" 
+                    className="w-12 h-12"
+                  />
+                  <div className="flex-1 text-left min-w-0 border-b border-[#ffffff05] pb-3">
+                    <p className="font-medium text-[#e9edef] truncate">{m.fullName}</p>
+                    <p className="text-sm text-[#8696a0] truncate">{m.status || 'Hey there! I am using FriendSpace'}</p>
                   </div>
                 </button>
               ))}
-              {filteredMembers.length === 0 && (
-                <p className="text-center py-10 text-xs text-slate-700 font-black uppercase tracking-widest">No Matches Found</p>
-              )}
             </div>
           ) : (
-            <>
-              {chats.length > 0 ? (
-                chats.map(chat => (
+            <div className="py-2">
+              {chats.map(chat => {
+                const isActive = selectedChat?.chatId === chat.chatId;
+                return (
                   <button
                     key={chat.chatId}
-                    onClick={() => {
-                      setSelectedChat(chat);
-                      if (window.innerWidth < 768) setIsSidebarCollapsed(true);
-                    }}
+                    onClick={() => setSelectedChat(chat)}
                     className={cn(
-                      "w-full flex items-center transition-all active:scale-98 group relative overflow-hidden",
-                      isSidebarCollapsed 
-                        ? "p-2 rounded-2xl justify-center" 
-                        : "p-5 rounded-[2rem] gap-4",
-                      selectedChat?.chatId === chat.chatId 
-                        ? "bg-indigo-600/10 border border-indigo-500/20 shadow-[0_0_30px_rgba(79,70,229,0.05)]" 
-                        : "hover:bg-white/[0.02] border border-transparent hover:border-white/5"
+                      "w-full flex items-center px-4 py-3 transition-colors relative group",
+                      isActive ? "bg-[#2a3942]" : "hover:bg-[#202c33]"
                     )}
                   >
+                    <Avatar 
+                      src={getChatPartnerImage(chat)} 
+                      name={getChatPartnerName(chat)} 
+                      size="md" 
+                      className="w-12 h-12"
+                    />
                     <div className={cn(
-                      "rounded-2xl bg-slate-800 flex items-center justify-center overflow-hidden border border-white/10 shadow-xl relative z-10 transition-transform group-hover:scale-105",
-                      isSidebarCollapsed ? "w-10 h-10 md:w-12 md:h-12" : "w-14 h-14"
+                      "flex-1 text-left min-w-0 ml-3 py-3",
+                      !isActive && "border-b border-[#ffffff05]"
                     )}>
-                      {getChatPartnerImage(chat) ? (
-                        <img src={getChatPartnerImage(chat)} className="w-full h-full object-cover" />
-                      ) : (
-                        <UserIcon className={cn(isSidebarCollapsed ? "w-5 h-5" : "w-6 h-6", "text-slate-600")} />
-                      )}
-                    </div>
-                    {!isSidebarCollapsed && (
-                      <div className="flex-1 text-left min-w-0 relative z-10 animate-in fade-in duration-300">
-                        <div className="flex justify-between items-start mb-1">
-                          <p className="font-bold text-sm md:text-base text-slate-200 truncate group-hover:text-white transition-colors tracking-tight">
-                            {getChatPartnerName(chat)}
-                          </p>
-                          {chat.lastMessageTime && (
-                             <span className="text-[9px] font-black text-slate-700 uppercase tracking-tighter">
-                               {format(chat.lastMessageTime.toDate ? chat.lastMessageTime.toDate() : new Date(chat.lastMessageTime), 'HH:mm')}
-                             </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-500 truncate font-medium group-hover:text-slate-400 transition-colors">
-                          {chat.lastMessage || 'Initiate communication...'}
+                      <div className="flex justify-between items-center mb-0.5">
+                        <p className="font-medium text-[16px] text-[#e9edef] truncate tracking-tight">
+                          {getChatPartnerName(chat)}
                         </p>
+                        {chat.lastMessageTime && (
+                           <span className="text-xs text-[#8696a0]">
+                             {formatSafeDate(chat.lastMessageTime, 'HH:mm')}
+                           </span>
+                        )}
                       </div>
-                    )}
-                    {selectedChat?.chatId === chat.chatId && !isSidebarCollapsed && (
-                      <div className="absolute right-0 top-6 bottom-6 w-1 bg-indigo-500 rounded-l-full shadow-[0_0_10px_rgba(79,70,229,0.8)]"></div>
-                    )}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1 overflow-hidden">
+                          {chat.lastMessageSenderId === user?.uid && <CheckCheck className="w-4 h-4 text-[#53bdeb] shrink-0" />}
+                          <p className="text-[14px] text-[#8696a0] truncate font-normal">
+                            {chat.lastMessage || 'Start a conversation...'}
+                          </p>
+                        </div>
+                        {(chat.unreadCount || 0) > 0 && (
+                          <span className="bg-[#25d366] text-[#111b21] text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                            {chat.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </button>
-                ))
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center py-20 text-center px-6">
-                  <div className={cn(
-                    "rounded-[2rem] bg-slate-900/50 flex items-center justify-center mb-8 border border-white/[0.03] shadow-inner transition-all",
-                    isSidebarCollapsed ? "w-12 h-12" : "w-20 h-20"
-                  )}>
-                    <Search className={cn(isSidebarCollapsed ? "w-5 h-5" : "w-8 h-8", "text-slate-800")} />
-                  </div>
-                  {!isSidebarCollapsed && <p className="text-[10px] font-black text-slate-700 uppercase tracking-[0.2em] leading-loose">Secure Channels Inactive<br/>Search Personnel to Begin</p>}
-                </div>
-              )}
-            </>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>
 
       {/* Chat Area */}
       <div className={cn(
-        "flex-1 flex flex-col bg-black/40 relative min-w-0",
+        "flex-1 flex flex-col bg-[#0b141a] relative min-w-0",
         (selectedChat && isSidebarCollapsed) ? "flex" : "hidden md:flex"
       )}>
         {selectedChat ? (
           <>
-            {/* Header */}
-            <div className="h-24 border-b border-white/5 px-6 md:px-10 flex items-center justify-between backdrop-blur-3xl bg-black/20 relative z-20">
-               <div className="flex items-center gap-5">
+            {/* Chat Header */}
+            <div className="h-[60px] bg-[#202c33] px-4 flex items-center justify-between shrink-0 border-l border-[#ffffff05] relative z-10">
+               <div className="flex items-center gap-3">
                   <button 
                     onClick={() => {
-                      if (isSidebarCollapsed) {
-                        setIsSidebarCollapsed(false);
-                      } else {
-                        setSelectedChat(null);
-                      }
+                      if (window.innerWidth < 768) setSelectedChat(null);
                     }}
-                    className="p-2 -ml-2 text-slate-500 hover:text-white transition-colors"
+                    className="p-1 md:hidden text-[#8696a0] hover:text-[#e9edef]"
                   >
-                    <ChevronLeft className="w-7 h-7" />
+                    <ChevronLeft className="w-6 h-6" />
                   </button>
-                  {isSidebarCollapsed && (
-                    <button 
-                      onClick={() => setIsSidebarCollapsed(false)}
-                      className="hidden md:flex p-2 bg-indigo-500/10 rounded-xl text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 shadow-[0_0_10px_rgba(79,70,229,0.1)] transition-all animate-in slide-in-from-left-2"
-                      title="Expand Chat List"
-                    >
-                      <PanelLeftOpen className="w-5 h-5" />
-                    </button>
-                  )}
-                  <div className="w-14 h-14 rounded-2xl bg-slate-800 border border-white/10 overflow-hidden shadow-2xl relative">
-                     {getChatPartnerImage(selectedChat) ? (
-                       <img src={getChatPartnerImage(selectedChat)} className="w-full h-full object-cover" />
-                     ) : (
-                       <UserIcon className="w-7 h-7 m-3.5 text-slate-700" />
-                     )}
-                     <div className="absolute bottom-1 right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-slate-800 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></div>
-                  </div>
-                  <div>
-                    <h2 className="text-base md:text-lg font-black text-white tracking-tight uppercase">{getChatPartnerName(selectedChat)}</h2>
-                    <div className="flex items-center gap-2 mt-1">
-                       <span className="text-[9px] font-black text-emerald-500 uppercase tracking-[0.1em] px-2 py-0.5 bg-emerald-500/10 rounded-full border border-emerald-500/20">Active Link</span>
-                    </div>
-                  </div>
-               </div>
-               <div className="hidden lg:flex items-center gap-3 px-5 py-2 bg-white/[0.02] border border-white/5 rounded-full">
-                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-[0.2em]">Signal Encrypted • End-to-End Tunnel Active</span>
-                  <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(79,70,229,0.6)]"></div>
+                  <Link to={`/profile/${selectedChat.members.find(id => id !== user?.uid)}`}>
+                    <Avatar 
+                      src={getChatPartnerImage(selectedChat)} 
+                      name={getChatPartnerName(selectedChat)} 
+                      size="sm" 
+                      className="w-10 h-10 cursor-pointer"
+                    />
+                  </Link>
+                  <Link to={`/profile/${selectedChat.members.find(id => id !== user?.uid)}`} className="cursor-pointer group">
+                    <h2 className="text-[#e9edef] font-medium leading-tight group-hover:underline">{getChatPartnerName(selectedChat)}</h2>
+                    <p className="text-[12px] text-[#8696a0]">online</p>
+                  </Link>
                </div>
                <div className="flex items-center gap-2">
-                  <button className="p-3 text-slate-500 hover:text-white transition-all bg-white/[0.03] hover:bg-white/[0.08] rounded-2xl border border-white/5 shadow-lg active:scale-95">
+                  <button className="p-2 text-[#aebac1] hover:bg-[#374248] rounded-full transition-colors">
+                    <Search className="w-5 h-5" />
+                  </button>
+                  <button className="p-2 text-[#aebac1] hover:bg-[#374248] rounded-full transition-colors">
                     <MoreHorizontal className="w-5 h-5" />
                   </button>
                </div>
             </div>
 
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-6 md:p-12 space-y-6 scrollbar-hide bg-[#050609]">
+            {/* Messages View */}
+            <div 
+              className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-2 relative"
+              style={{
+                backgroundImage: `url("https://w7.pngwing.com/pngs/303/305/png-transparent-whatsapp-social-media-background-social-media-design-patterns-white-text-black.png")`,
+                backgroundSize: '400px',
+                backgroundBlendMode: 'soft-light',
+                backgroundColor: '#0b141a'
+              }}
+            >
               <AnimatePresence initial={false}>
                 {messages.map((msg, idx) => {
                   const isOwn = msg.senderId === user?.uid;
-                  const showAvatar = idx === 0 || messages[idx-1].senderId !== msg.senderId;
+                  const prevMsg = messages[idx - 1];
+                  const showDateSeparator = !prevMsg || 
+                    formatSafeDate(msg.createdAt, 'yyyy-MM-dd') !== 
+                    formatSafeDate(prevMsg.createdAt, 'yyyy-MM-dd');
                   
                   return (
-                    <motion.div
-                      key={msg.messageId}
-                      layout
-                      initial={{ opacity: 0, scale: 0.95, y: 10, x: isOwn ? 10 : -10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
-                      className={cn(
+                    <React.Fragment key={msg.messageId}>
+                      {showDateSeparator && (
+                        <div className="flex justify-center my-4">
+                          <span className="px-3 py-1.5 rounded-lg bg-[#182229] border border-[#ffffff05] text-[11px] text-[#8696a0] uppercase tracking-wide">
+                            {formatSafeDate(msg.createdAt, 'MMMM d, yyyy')}
+                          </span>
+                        </div>
+                      )}
+                      
+                      <div className={cn(
                         "flex w-full mb-1",
                         isOwn ? "justify-end" : "justify-start"
-                      )}
-                    >
-                      <div className={cn(
-                        "flex max-w-[85%] md:max-w-[70%]",
-                        isOwn ? "flex-row-reverse" : "flex-row"
                       )}>
                         <div className={cn(
-                          "w-8 h-8 rounded-lg flex-shrink-0 mt-auto mb-1",
-                          isOwn ? "ml-3" : "mr-3",
-                          !showAvatar && "opacity-0 invisible"
+                          "max-w-[85%] md:max-w-[65%] rounded-lg px-2 py-1 shadow relative group",
+                          isOwn ? "bg-[#005c4b] text-[#e9edef] rounded-tr-none" : "bg-[#202c33] text-[#e9edef] rounded-tl-none"
                         )}>
-                           {isOwn ? (
-                             <div className="w-full h-full bg-indigo-600/20 rounded-lg flex items-center justify-center text-indigo-400 text-[10px] font-bold border border-indigo-500/20 shadow-[0_0_15px_rgba(79,70,229,0.1)]">
-                               {profile?.fullName?.charAt(0) || 'U'}
-                             </div>
-                           ) : (
-                             <div className="w-full h-full bg-slate-800 rounded-lg flex items-center justify-center text-slate-500 text-[10px] font-bold border border-white/5">
-                               {getChatPartnerName(selectedChat).charAt(0)}
-                             </div>
-                           )}
-                        </div>
-                        
-                        <div className="flex flex-col gap-1">
+                          {msg.messageType === 'image' && msg.fileUrl ? (
+                            <div className="p-1">
+                              <LazyImage 
+                                src={msg.fileUrl} 
+                                alt={msg.fileName} 
+                                className="max-w-full rounded-md max-h-[300px] w-auto bg-[#111b21]" 
+                                objectFit="contain"
+                              />
+                              {msg.text && (
+                                <p className="mt-1.5 text-[14.2px] font-normal leading-relaxed">{msg.text.split(': ')[1] || msg.text}</p>
+                              )}
+                            </div>
+                          ) : (
+                            <p className="text-[14.2px] font-normal leading-relaxed px-1 whitespace-pre-wrap break-words">{msg.text}</p>
+                          )}
+
                           <div className={cn(
-                            "px-5 py-3 rounded-2xl text-sm relative group transition-all",
+                            "flex items-center gap-1 justify-end ml-4 h-4",
+                            "text-[#ffffff99] text-[11px]"
+                          )}>
+                            <span>
+                              {formatSafeDate(msg.createdAt, 'HH:mm')}
+                            </span>
+                            {isOwn && <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />}
+                          </div>
+
+                          {/* Bubble Tails */}
+                          <div className={cn(
+                            "absolute top-0 w-3 h-4",
                             isOwn 
-                              ? "bg-indigo-600 text-white rounded-tr-sm shadow-xl shadow-indigo-500/20" 
-                              : "bg-slate-900/80 backdrop-blur-md text-slate-200 border border-white/5 rounded-tl-sm"
-                          )}>
-                            {msg.messageType === 'image' && msg.fileUrl ? (
-                              <div className="space-y-2">
-                                <img src={msg.fileUrl} alt={msg.fileName} className="max-w-full rounded-xl max-h-60 object-cover" referrerPolicy="no-referrer" />
-                                <p className="leading-relaxed opacity-90">{msg.text.split(': ')[1] || msg.text}</p>
-                              </div>
-                            ) : msg.messageType === 'file' && msg.fileUrl ? (
-                              <div className="flex items-center gap-3 bg-white/5 rounded-xl p-3 border border-white/5 group-hover:bg-white/10 transition-colors">
-                                <div className="w-10 h-10 bg-indigo-500/10 rounded-lg flex items-center justify-center text-indigo-400">
-                                   <FileIcon className="w-5 h-5" />
-                                </div>
-                                <div className="flex-1 overflow-hidden">
-                                  <p className="font-bold text-xs truncate">{msg.fileName}</p>
-                                  <a href={msg.fileUrl} download={msg.fileName} className="text-[10px] text-indigo-400 hover:underline">Download Secure Data</a>
-                                </div>
-                              </div>
-                            ) : (
-                              <p className="leading-relaxed">{msg.text}</p>
-                            )}
-                          </div>
-                          <div className={cn(
-                            "flex items-center gap-1.5 px-2",
-                            isOwn ? "justify-end" : "justify-start"
-                          )}>
-                             <span className="text-[9px] font-medium text-slate-600 tracking-tight">
-                               {msg.createdAt && format(msg.createdAt.toDate ? msg.createdAt.toDate() : new Date(msg.createdAt), 'HH:mm')}
-                             </span>
-                             {isOwn && (
-                               <motion.div
-                                 initial={{ scale: 0 }}
-                                 animate={{ scale: 1 }}
-                                 className="text-indigo-400"
-                               >
-                                 <CheckCheck className="w-3 h-3" />
-                                </motion.div>
-                             )}
-                          </div>
+                              ? "-right-2 bg-[#005c4b] [clip-path:polygon(0%_0%,0%_100%,100%_0%)]" 
+                              : "-left-2 bg-[#202c33] [clip-path:polygon(100%_0%,100%_100%,0%_0%)]"
+                          )} />
                         </div>
                       </div>
-                    </motion.div>
+                    </React.Fragment>
                   );
                 })}
-
-                {typingUsers.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 5 }}
-                    className="flex justify-start w-full mb-4"
-                  >
-                    <div className="flex items-center gap-3 ml-11 px-4 py-2 rounded-2xl bg-white/5 border border-white/5 backdrop-blur-sm">
-                       <span className="flex gap-1">
-                          <motion.span 
-                            animate={{ scale: [1, 1.2, 1] }} 
-                            transition={{ repeat: Infinity, duration: 1, delay: 0 }}
-                            className="w-1.5 h-1.5 bg-indigo-500 rounded-full"
-                          ></motion.span>
-                          <motion.span 
-                            animate={{ scale: [1, 1.2, 1] }} 
-                            transition={{ repeat: Infinity, duration: 1, delay: 0.2 }}
-                            className="w-1.5 h-1.5 bg-indigo-500 rounded-full"
-                          ></motion.span>
-                          <motion.span 
-                            animate={{ scale: [1, 1.2, 1] }} 
-                            transition={{ repeat: Infinity, duration: 1, delay: 0.4 }}
-                            className="w-1.5 h-1.5 bg-indigo-500 rounded-full"
-                          ></motion.span>
-                       </span>
-                       <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Incoming Data...</span>
-                    </div>
-                  </motion.div>
-                )}
               </AnimatePresence>
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input */}
-            <div className="p-6 md:p-10 bg-slate-900/5 backdrop-blur-xl border-t border-white/5 relative">
-              <AnimatePresence>
-                {showEmojiPicker && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 20, scale: 0.95 }}
-                    className="absolute bottom-full left-4 md:left-10 mb-4 z-50 overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
+            {/* Input Bar */}
+            <div className="bg-[#202c33] px-4 py-2 flex items-center gap-2 shrink-0 relative z-10">
+               <div className="flex items-center">
+                  <button 
+                    type="button" 
+                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                    className={cn(
+                      "p-2 text-[#aebac1] hover:text-[#e9edef] transition-colors rounded-full",
+                      showEmojiPicker && "text-[#00a884] bg-[#374248]"
+                    )}
                   >
-                    <EmojiPicker 
-                      onEmojiClick={onEmojiClick}
-                      theme={EmojiTheme.DARK}
-                      autoFocusSearch={false}
-                      width={320}
-                      height={400}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <form onSubmit={handleSendMessage} className="relative flex items-center gap-3 md:gap-4 max-w-5xl mx-auto w-full">
-                <div className="relative flex-1 group">
-                  <input 
-                    type="text" 
-                    placeholder={isUploading ? "Transmitting data..." : "Encrypting message..."}
-                    value={newMessage}
-                    onChange={handleTyping}
-                    onFocus={() => setShowEmojiPicker(false)}
-                    disabled={isUploading}
-                    className="w-full bg-slate-950/80 border border-white/5 rounded-2xl py-4 md:py-5 pl-12 md:pl-14 pr-14 md:pr-16 text-sm text-white placeholder:text-slate-700 focus:outline-none focus:border-indigo-500/40 transition-all shadow-inner"
-                  />
-                  <div className="absolute left-2 md:left-3 top-1/2 -translate-y-1/2 flex items-center gap-1 md:gap-2">
+                     <Smile className="w-6 h-6" />
+                  </button>
+                  <div className="relative">
                     <button 
-                      type="button"
-                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                      className={cn(
-                        "p-1.5 md:p-2 rounded-xl transition-all",
-                        showEmojiPicker ? "text-indigo-500 bg-indigo-500/10" : "text-slate-600 hover:text-slate-300"
-                      )}
-                    >
-                      <Smile className="w-4 h-4 md:w-5 md:h-5" />
-                    </button>
-                    <button 
-                      type="button"
+                      type="button" 
                       onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="p-1.5 md:p-2 text-slate-600 hover:text-slate-300 rounded-xl transition-all"
+                      className="p-2 text-[#aebac1] hover:text-[#e9edef] transition-colors"
                     >
-                      <Paperclip className="w-4 h-4 md:w-5 md:h-5" />
+                       <Paperclip className="w-6 h-6 rotate-45" />
                     </button>
                   </div>
+               </div>
 
-                  <input 
-                    type="file" 
-                    ref={fileInputRef}
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    accept="image/*,application/pdf,text/plain"
-                  />
-                </div>
+               <form onSubmit={handleSendMessage} className="flex-1 flex items-center gap-3">
+                  <div className="flex-1">
+                    <input 
+                      type="text" 
+                      value={newMessage}
+                      onChange={handleTyping}
+                      onFocus={() => setShowEmojiPicker(false)}
+                      disabled={isUploading}
+                      placeholder="Type a message"
+                      className="w-full bg-[#2a3942] rounded-lg py-2.5 px-4 text-[15px] text-[#d1d7db] placeholder:text-[#8696a0] focus:outline-none transition-all"
+                    />
+                  </div>
+                  <button 
+                    type={newMessage.trim() ? "submit" : "button"}
+                    className="p-2 text-[#aebac1] hover:text-[#e9edef] transition-all shrink-0"
+                  >
+                     {newMessage.trim() ? <Send className="w-6 h-6" /> : <Camera className="w-6 h-6" />}
+                  </button>
+               </form>
 
-                <button 
-                  type="submit"
-                  disabled={!newMessage.trim() || isUploading}
-                  className="w-12 h-12 md:w-14 md:h-14 bg-indigo-600 rounded-2xl flex items-center justify-center text-white transition-all hover:bg-indigo-500 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100 shadow-xl shadow-indigo-500/20"
-                >
-                  <Send className="w-5 h-5" />
-                </button>
-              </form>
+               <input 
+                 type="file" 
+                 ref={fileInputRef}
+                 onChange={handleFileSelect}
+                 className="hidden"
+                 accept="image/*,application/pdf,text/plain"
+               />
+
+               <AnimatePresence>
+                  {showEmojiPicker && (
+                     <motion.div 
+                       initial={{ opacity: 0, y: 10 }}
+                       animate={{ opacity: 1, y: 0 }}
+                       exit={{ opacity: 0, y: 10 }}
+                       className="absolute bottom-full left-0 mb-2 z-50 rounded-lg overflow-hidden shadow-2xl border border-[#ffffff10]"
+                     >
+                       <EmojiPicker 
+                         onEmojiClick={onEmojiClick}
+                         theme={EmojiTheme.DARK}
+                         autoFocusSearch={false}
+                         width={350}
+                         height={450}
+                         skinTonesDisabled
+                         searchDisabled
+                       />
+                     </motion.div>
+                  )}
+               </AnimatePresence>
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
-             <div className="relative mb-12">
-                <div className="absolute inset-0 bg-indigo-500/10 blur-[60px] rounded-full scale-150 animate-pulse"></div>
-                <div className="w-48 h-48 rounded-[3rem] bg-slate-900 border border-white/5 flex items-center justify-center relative z-10 shadow-2xl">
-                   <Users className="w-16 h-16 text-indigo-500/40" />
+          <div className="flex-1 flex flex-col items-center justify-center p-10 text-center bg-[#222e35]">
+             <div className="max-w-md space-y-6">
+                <div className="w-64 h-64 mx-auto bg-indigo-500/10 rounded-full flex items-center justify-center border border-indigo-500/20 shadow-2xl shadow-indigo-500/10">
+                   <Megaphone className="w-32 h-32 text-indigo-400 opacity-50" />
                 </div>
-             </div>
-             <h2 className="text-2xl font-bold text-white mb-4 tracking-tight">The Secure Layer</h2>
-             <p className="text-slate-500 text-sm max-w-xs leading-relaxed mb-10">Establish point-to-point connections with personnel from the directory.</p>
-             <div className="flex gap-4">
-                <div className="px-5 py-2 bg-white/[0.02] border border-white/5 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest">Quantum Encryption</div>
-                <div className="px-5 py-2 bg-white/[0.02] border border-white/5 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest">Zero Latency</div>
+                <h2 className="text-3xl font-light text-[#e9edef]">FriendSpace Web</h2>
+                <p className="text-[#8696a0] text-sm leading-relaxed">
+                  Connect with your friends and stay updated with campus life. <br/>
+                  Your private conversations are secured and prioritized.
+                </p>
+                <div className="pt-8 border-t border-[#ffffff05] flex items-center justify-center gap-2 text-[#8696a0] text-xs">
+                   <Users className="w-4 h-4" />
+                   Secure Campus Network
+                </div>
              </div>
           </div>
         )}

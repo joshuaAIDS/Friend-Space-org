@@ -11,13 +11,25 @@ import {
   getDoc,
   setDoc,
   updateDoc,
-  limit
+  limit,
+  increment
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { Chat, Message, UserProfile } from '../types';
 import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
 
 export const chatService = {
+  // Reset unread count
+  resetUnreadCount: async (chatId: string) => {
+    try {
+      await setDoc(doc(db, 'chats', chatId), {
+        unreadCount: 0
+      }, { merge: true });
+    } catch (error) {
+      console.error('Reset unread error:', error);
+    }
+  },
+
   // Get all members for starting a new chat
   getMembers: async () => {
     try {
@@ -142,12 +154,16 @@ export const chatService = {
 
       await addDoc(collection(db, `chats/${chatId}/messages`), messageData);
       
-      // Update chat last message
-      await updateDoc(doc(db, 'chats', chatId), {
+      // Update chat last message and increment unread count
+      // Using setDoc with merge: true to ensure the chat document exists
+      await setDoc(doc(db, 'chats', chatId), {
         lastMessage: messageData.text,
         lastMessageTime: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
+        updatedAt: serverTimestamp(),
+        unreadCount: increment(1),
+        isActive: true,
+        type: chatId === 'community-main' ? 'community' : 'private'
+      }, { merge: true });
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `chats/${chatId}/messages`);
     }

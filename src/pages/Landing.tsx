@@ -50,7 +50,7 @@ export default function Landing() {
                 <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link to="/login" className="flex items-center justify-center gap-3 bg-slate-900/50 border border-white/5 text-white px-8 md:px-10 py-4 md:py-5 rounded-2xl md:rounded-[1.5rem] font-black uppercase tracking-widest text-sm md:text-lg transition-all hover:bg-slate-900 active:scale-95">
-                Member Entrance
+                Member Login
               </Link>
             </div>
           </motion.div>
@@ -94,9 +94,9 @@ export default function Landing() {
          <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-6 md:gap-8">
             {[
               { 
-                title: "Vetted Intelligence", 
+                title: "Verified Community", 
                 icon: Shield, 
-                desc: "Every resident must verify their identity. We maintain a strict zero-noise, high-signal community." 
+                desc: "Every member must verify their identity. We maintain a safe and focused campus community." 
               },
               { 
                 title: "Dark Mode Native", 
@@ -128,7 +128,7 @@ export default function Landing() {
       </section>
 
       <footer className="py-20 border-t border-white/5 text-center relative z-10">
-         <p className="text-slate-600 font-bold uppercase tracking-widest text-[10px]">© 2024 FriendSpace • The Inner Circle</p>
+         <p className="text-slate-600 font-bold uppercase tracking-widest text-[10px]">© 2024 FriendSpace • University Community</p>
       </footer>
     </div>
   );

@@ -23,6 +23,7 @@ export interface UserProfile {
   createdAt: any;
   updatedAt: any;
   isOnline?: boolean;
+  status?: string;
   lastSeen?: any;
   provider?: string;
   isBot?: boolean;
@@ -64,6 +65,8 @@ export interface Chat {
   updatedAt: any;
   lastMessage?: string;
   lastMessageTime?: any;
+  lastMessageSenderId?: string;
+  unreadCount?: number;
   groupImage?: string;
   isActive: boolean;
 }

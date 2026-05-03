@@ -105,31 +105,31 @@ export default function Groups() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 bg-[#0b141a] min-h-full p-4 md:p-8">
       <header className="flex items-center justify-between">
          <div>
-            <h1 className="text-3xl font-bold mb-2">My Groups</h1>
-            <p className="text-slate-400">Collaborate with your inner circles for project research and focused learning.</p>
+            <h1 className="text-3xl font-bold mb-2 text-[#e9edef]">Groups</h1>
+            <p className="text-[#8696a0]">Manage your signal circles and collaborations.</p>
          </div>
          <button 
           onClick={() => setShowCreateModal(true)}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white h-[55px] px-6 rounded-2xl font-bold flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 active:scale-95 transition-all"
+          className="bg-[#00a884] hover:bg-[#008f6f] text-[#111b21] h-[50px] px-6 rounded-full font-bold flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all outline-none"
          >
-            <Plus className="w-5 h-5 flex-shrink-0" /> <span className="truncate">New Group</span>
+            <Plus className="w-5 h-5 flex-shrink-0" /> <span className="truncate">New group</span>
          </button>
       </header>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
          {groups.map((group) => {
            const isGroupAdmin = group.createdBy === profile?.uid;
            return (
              <div 
                key={group.chatId} 
                onClick={() => navigate(`/chat/${group.chatId}`)}
-               className="p-8 rounded-[2.5rem] bg-slate-900/50 border border-slate-800 hover:border-indigo-500/30 transition-all group cursor-pointer relative overflow-hidden"
+               className="p-6 rounded-lg bg-[#202c33] border border-[#ffffff05] hover:bg-[#2a3942] transition-all group cursor-pointer relative"
              >
-                <div className="mb-6 flex justify-between items-start">
-                   <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform overflow-hidden font-bold">
+                <div className="mb-4 flex justify-between items-start">
+                   <div className="w-14 h-14 bg-[#111b21] rounded-full flex items-center justify-center text-[#8696a0] group-hover:scale-105 transition-transform overflow-hidden font-bold border border-[#ffffff05]">
                       {group.groupImage ? (
                         <img src={group.groupImage} alt={group.name} className="w-full h-full object-cover" />
                       ) : (
@@ -137,44 +137,41 @@ export default function Groups() {
                       )}
                    </div>
                    <div className="flex gap-2">
-                      <div className="px-3 py-1 rounded-full bg-slate-800 text-[10px] font-bold text-slate-500 uppercase">
+                      <div className="px-3 py-1 rounded-full bg-[#111b21] text-[10px] font-bold text-[#8696a0] uppercase">
                          {group.tag || 'General'}
                       </div>
                       {(isAdmin || isGroupAdmin) && (
-                        <>
+                        <div className="flex gap-1">
                           <button 
                             onClick={(e) => handleEditGroup(e, group)}
-                            className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 transition-colors"
+                            className="p-1.5 rounded-full text-[#8696a0] hover:bg-[#374248] transition-colors"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={(e) => handleDeleteGroup(e, group.chatId)}
-                            className="p-1.5 rounded-lg bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 transition-colors"
+                            className="p-1.5 rounded-full text-rose-500 hover:bg-rose-500/10 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
-                        </>
+                        </div>
                       )}
                    </div>
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2">{group.name}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed mb-8 line-clamp-2">{group.description}</p>
+                <h3 className="text-lg font-bold text-[#e9edef] mb-1">{group.name}</h3>
+                <p className="text-sm text-[#8696a0] leading-relaxed mb-6 line-clamp-2">{group.description}</p>
                 
                 <div className="flex items-center justify-between mt-auto">
-                   <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
+                   <div className="flex items-center gap-2 text-xs font-medium text-[#00a884]">
                       <Users className="w-4 h-4" />
-                      {group.members.length} Members
+                      {group.members.length} participants
                    </div>
                    {isGroupAdmin && (
-                     <div className="px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-[8px] uppercase font-black tracking-widest text-indigo-400">
-                       Group Lead
+                     <div className="text-[10px] uppercase font-bold text-[#b38bfa]">
+                       Admin
                      </div>
                    )}
                 </div>
-
-                {/* Polish blur */}
-                <div className="absolute -bottom-10 -right-10 w-24 h-24 bg-indigo-500/10 blur-[40px] rounded-full group-hover:bg-indigo-500/20 transition-all" />
              </div>
            );
          })}

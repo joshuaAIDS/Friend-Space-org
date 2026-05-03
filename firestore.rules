@@ -65,8 +65,8 @@ service cloud.firestore {
         isAdmin() ||
         (userId == request.auth.uid && 
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'bio', 'department', 'major', 'year', 'profileImage', 'interests', 'socialLinks', 
-            'updatedAt', 'isOnline', 'lastSeen', 'approvalStatus'
+            'fullName', 'bio', 'department', 'major', 'year', 'profileImage', 'interests', 'socialLinks', 
+            'notificationPreferences', 'updatedAt', 'isOnline', 'lastSeen', 'approvalStatus'
           ]) && (
             !request.resource.data.diff(resource.data).affectedKeys().contains('approvalStatus') ||
             (request.resource.data.approvalStatus == 'pending' && (resource.data.approvalStatus == 'new' || resource.data.approvalStatus == 'rejected'))
@@ -81,7 +81,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       
       allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;
-      allow update: if isAdmin();
+      allow update: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid && resource.data.status != 'approved');
     }
 
     // --- Chats ---
@@ -105,8 +105,9 @@ service cloud.firestore {
       
       allow update: if isApproved() && (
         isAdmin() || 
+        (resource.data.type == 'community' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastMessageTime', 'updatedAt', 'unreadCount', 'isActive', 'type'])) ||
         (resource.data.type == 'group' && (isGroupCreator() || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])))) ||
-        (resource.data.type == 'private' && isChatMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastMessageTime', 'updatedAt']))
+        (resource.data.type == 'private' && isChatMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastMessageTime', 'updatedAt', 'unreadCount', 'isActive', 'type']))
       );
     }
 
@@ -120,7 +121,10 @@ service cloud.firestore {
       }
 
       allow read: if isApproved() && isMemberOfChat();
-      allow create: if isApproved() && isMemberOfChat() && request.resource.data.senderId == request.auth.uid;
+      allow create: if isApproved() && isMemberOfChat() && (
+        request.resource.data.senderId == request.auth.uid || 
+        (request.resource.data.get('isBot', false) == true && (request.resource.data.senderId == 'chatpartner-ai' || request.resource.data.senderId == 'roaster-ai'))
+      );
       allow update: if isApproved() && (isAdmin() || (request.resource.data.senderId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt', 'seenBy'])));
       allow delete: if isAdmin() || (isApproved() && resource.data.senderId == request.auth.uid);
     }

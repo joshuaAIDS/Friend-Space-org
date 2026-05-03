@@ -1,8 +1,22 @@
-import { doc, updateDoc, setDoc, serverTimestamp, collection, addDoc, query, where, getDocs } from 'firebase/firestore';
+import { doc, updateDoc, setDoc, serverTimestamp, collection, addDoc, query, where, getDocs, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { UserProfile, JoinRequest } from '../types';
+import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
 
 export const userService = {
+  getUserProfile: async (userId: string) => {
+    try {
+      const docRef = doc(db, 'users', userId);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        return { uid: docSnap.id, ...docSnap.data() } as UserProfile & { uid: string };
+      }
+      return null;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, `users/${userId}`);
+      return null;
+    }
+  },
   submitJoinRequest: async (userId: string, data: Partial<JoinRequest>, profileImageFile?: File) => {
     let profileImageUrl = '';
     
@@ -42,7 +56,7 @@ export const userService = {
       });
     }
 
-    const requestId = `req_${Date.now()}_${userId.slice(0, 5)}`;
+    const requestId = userId;
     
     const request: JoinRequest = {
       requestId,

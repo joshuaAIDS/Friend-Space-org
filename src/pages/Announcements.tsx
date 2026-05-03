@@ -6,6 +6,7 @@ import { db } from '../lib/firebase';
 import { Announcement } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
+import { formatSafeDate } from '../lib/utils';
 
 export default function Announcements() {
   const { isAdmin, user, profile } = useAuth();
@@ -38,7 +39,7 @@ export default function Announcements() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAnnouncement.title || !newAnnouncement.content) return;
+    if (!isAdmin || !newAnnouncement.title || !newAnnouncement.content) return;
 
     setIsSubmitting(true);
     try {
@@ -145,7 +146,7 @@ export default function Announcements() {
                       <h3 className="text-xl font-bold text-white">{ann.title}</h3>
                       <div className="flex items-center gap-2 text-xs text-slate-500 mt-1 uppercase font-bold tracking-widest">
                         <Calendar className="w-3 h-3" />
-                        <span>{ann.createdAt?.seconds ? new Date(ann.createdAt.seconds * 1000).toLocaleDateString() : 'Just now'}</span>
+                        <span>{formatSafeDate(ann.createdAt, 'MMM d, yyyy') || 'Just now'}</span>
                         <span>•</span>
                         <span className="text-indigo-400">Official</span>
                       </div>
